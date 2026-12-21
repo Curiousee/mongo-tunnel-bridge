@@ -14,15 +14,14 @@ npm install
 SECRET_KEY="replace-with-a-long-random-secret" PORT=8080 npm start
 ```
 
-`SECRET_KEY` is required for secure use. The server currently falls back to `change-this-secret` if it is unset, so always configure your own value. `PORT` defaults to `8080`.
+Configure `SECRET_KEY` with a long, random value before starting the server. Startup fails if it is unset, blank or set to the old public placeholder `change-this-secret`. `PORT` defaults to `8080`.
 
 ## Connect
 
 Open a WebSocket connection to the bridge and include these HTTP upgrade headers:
 
 - `x-target`: MongoDB host name (without a port; the bridge uses port `27017`)
-- `x-secret`: the configured `SECRET_KEY`
-
+- `x-secret`: the configured `SECRET_KEY
 For example, the bridge can be reached at `ws://<bridge-host>:8080/`. After connection, send and receive the MongoDB wire-protocol bytes over the WebSocket. The bridge connects to the target using TLS. Connections without a valid secret or target are closed.
 
 The HTTP endpoint responds with `Mongo Tunnel Bridge is running` and can be used as a basic health check.
