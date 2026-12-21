@@ -1,22 +1,39 @@
-const net = require('net');
-const { WebSocketServer } = require('ws');
+const http = require('http'); 
+ const tls = require('tls'); 
+ const { WebSocketServer } = require('ws');
 
-const SECRET_KEY = process.env.SECRET_KEY || 'change-this-secret';
-const wss = new WebSocketServer({ port: process.env.PORT || 8080 });
+const SECRET_KEY = process.env.SECRET_KEY || 'change-this-secret'; 
+ const PORT = process.env.PORT || 8080;
 
-wss.on('connection', (ws, req) => {
-  const targetHost = req.headers['x-target'];
-  if (req.headers['x-secret'] !== SECRET_KEY || !targetHost) {
-    return ws.close();
-  }
+const server = http.createServer((req, res) => { 
+ res.writeHead(200, { 'Content-Type': 'text/plain' }); 
+ res.end('Mongo Tunnel Bridge is running\n'); 
+ });
 
-  const tcp = net.connect(27017, targetHost);
+const wss = new WebSocketServer({ server });
 
-  ws.on('message', (data) => tcp.write(data));
-  tcp.on('data', (data) => ws.send(data));
+wss.on('connection', (ws, req) => { 
+ const targetHost = req.headers['x-target']; 
+ if (req.headers['x-secret'] !== SECRET_KEY || !targetHost) { 
+ return ws.close(); 
+ }
 
-  ws.on('close', () => tcp.end());
-  tcp.on('close', () => ws.close());
-  tcp.on('error', () => ws.close());
-  ws.on('error', () => tcp.end());
-});
+ // Connect to Atlas using TLS with proper SNI (servername) 
+ const mongoSocket = tls.connect({ 
+ host: targetHost, 
+ port: 27017, 
+ servername: targetHost 
+ });
+
+ ws.on('message', (data) => mongoSocket.write(data)); 
+ mongoSocket.on('data', (data) => ws.send(data));
+
+ ws.on('close', () => mongoSocket.end()); 
+ mongoSocket.on('close', () => ws.close()); 
+ ws.on('error', () => mongoSocket.end()); 
+ mongoSocket.on('error', () => ws.close()); 
+ });
+
+server.listen(PORT, '0.0.0.0', () => { 
+ console.log(`Bridge listening on port ${PORT}`); 
+ }); 
